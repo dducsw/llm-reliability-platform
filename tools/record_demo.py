@@ -2,9 +2,9 @@
 
 1. (tuỳ chọn) `demo_reset --yes` để bắt đầu từ trạng thái sạch.
 2. Mở Console với `?present=1`: chữ to, narration ribbon, demo clock, che chuỗi giống secret.
-3. Chạy `reflex-sim run <scenario>` (mặc định silent-brownout, `--fast` = ×5).
+3. Chạy `reflex-sim run <scenario>` (mặc định silent-brownout-quick ≈ 4 phút, `--fast` = ×5).
 
-    uv run python tools/record_demo.py                       # silent-brownout --fast
+    uv run python tools/record_demo.py                       # silent-brownout-quick --fast
     uv run python tools/record_demo.py --scenario 429-storm --realtime --reset
 """
 
@@ -22,12 +22,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--scenario", default="silent-brownout")
+    ap.add_argument("--scenario", default="silent-brownout-quick")
     ap.add_argument("--realtime", action="store_true", help="không dùng --fast (×1)")
     ap.add_argument("--reset", action="store_true", help="demo_reset --yes trước khi chạy")
     ap.add_argument("--console", default="http://localhost:5173")
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--lead-in", type=float, default=5.0, help="giây chờ trước khi bơm lỗi")
+    ap.add_argument("--lead-in", type=float, default=3.0, help="giây chờ trước khi bơm lỗi")
     args = ap.parse_args()
 
     if not (Path("scenarios") / f"{args.scenario}.yaml").exists():

@@ -207,10 +207,42 @@ Header trả về cho biết gateway đã làm gì: `x-reflex-target` (vendor đ
 
 ```bash
 task scenario -- silent-brownout                 # đầy đủ (~45 phút, SLO profile standard)
-uv run reflex-sim run silent-brownout --fast     # bản rút gọn ~3 phút lỗi, dùng cho demo/E2E
+uv run reflex-sim run silent-brownout --fast     # bản rút gọn ~3 phút lỗi, dùng cho E2E (~9 phút tổng)
+uv run reflex-sim run silent-brownout-quick --fast   # bản demo trực tiếp, ~4 phút tổng
 ```
 
-Kịch bản có sẵn trong [`scenarios/`](scenarios/): `silent-brownout`, `its-us`, `429-storm`, `cascading-failover`, `tail-latency`, `real-world-replay`. Trong lúc chạy, mở Console để xem theo thứ tự:
+#### Demo 4–5 phút
+
+Kịch bản `silent-brownout-quick` có cùng loại lỗi với `silent-brownout` nhưng cắt ngắn warm-up và recovery. Chạy với `--fast` (×5), theo giờ thật: 30s warm-up, 150s bơm lỗi, 60s recovery.
+
+1. Thêm vào `.env` để rút verify và failback từ 60s xuống 30s, rồi restart control-plane:
+
+   ```bash
+   VERIFY_AFTER_S=30
+   FAILBACK_STABLE_S=30
+   ```
+
+   ```bash
+   docker compose -f infra/compose/docker-compose.yml up -d control-plane
+   ```
+
+2. Chạy demo (dọn trạng thái cũ, mở Console ở chế độ present, chạy scenario quick):
+
+   ```bash
+   uv run python tools/record_demo.py --reset
+   ```
+
+   Hoặc vào *Chaos Lab* trên Console, bấm *Chạy* ở dòng `silent-brownout-quick` (giữ tick `--fast`).
+
+Mốc thời gian dự kiến: incident mở khoảng phút 2:00, action được áp khoảng 2:30, có kết quả verify khoảng 3:00, resolved khoảng 3:30–4:00.
+
+Lưu ý:
+
+- Không nén pha lỗi xuống dưới 150s thật. Cửa sổ burn dài của Sentinel (180s ở profile demo) chạy theo giờ thật, nên incident chỉ mở sau khoảng 80–90s bơm lỗi; pha lỗi ngắn hơn có thể không kịp phát hiện.
+- Hai biến `VERIFY_AFTER_S` và `FAILBACK_STABLE_S` chỉ dành cho demo. Bỏ đi (hoặc đặt `0` để theo profile) khi chạy E2E hay đo MTTR thật.
+- Nếu scenario kết thúc mà incident chưa resolved, Console vẫn cập nhật khi resolve xong; chỉ có phần kiểm tra expectation in ra terminal báo trễ hơn.
+
+Kịch bản có sẵn trong [`scenarios/`](scenarios/): `silent-brownout`, `silent-brownout-quick`, `its-us`, `429-storm`, `cascading-failover`, `tail-latency`, `real-world-replay`. Trong lúc chạy, mở Console để xem theo thứ tự:
 
 1. Sentinel và Datadog Monitor M3 cùng phát hiện, gộp thành một incident.
 2. Cortex điều tra (các tool call, giả thuyết, bằng chứng) và đề xuất `shift_weight`.

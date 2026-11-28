@@ -33,7 +33,8 @@ Mọi fault đều có selector `{target, route?, pct_of_traffic?}`. Response b�
 
 - `reflex-sim run <scenario> --seed N` đọc YAML ([định dạng](../10-product/incident-scenarios.md#3-định-dạng-scenario-as-code)). Mỗi phase ghi vào `chaos_runs` một document `{run_id, phase, faults, starts_at, ends_at}`. Chaos-proxy watch collection này.
 - Runner kiểm tra `expectations` trong lúc chạy, xuất báo cáo pass/fail, và gửi Datadog Event `scenario.phase` để giám khảo nhìn rõ trên timeline của dashboard.
-- **Chế độ `--fast`** (dùng cho CI): time scale ×60, chạy toàn bộ trên mock, assert theo expectations.
+- **Chế độ `--fast`**: time scale ×5 (`FAST_SCALE` trong `scenario/runner.py`), chạy toàn bộ trên mock, assert theo expectations. Không nén mạnh hơn vì cửa sổ burn của Sentinel (30s/180s ở profile demo) chạy theo giờ thật.
+- **Demo trực tiếp**: `silent-brownout-quick` + `--fast` ≈ 4 phút (30s warm-up, 150s lỗi, 60s recovery), kèm `VERIFY_AFTER_S=30`, `FAILBACK_STABLE_S=30` trong `.env`. Hướng dẫn chạy ở README, mục *Demo 4–5 phút*.
 
 ## 4. Import dataset public (`bench_ts`)
 

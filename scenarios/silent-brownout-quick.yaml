@@ -1,0 +1,34 @@
+# S1 rút gọn cho demo 4–5 phút: giống silent-brownout nhưng bỏ bớt warm-up và recovery.
+# Chạy với --fast (x5): warm-up 30s → lỗi 150s → recovery 60s ≈ 4 phút thật.
+# Pha lỗi giữ ≥ 150s thật vì cửa sổ burn dài của Sentinel (180s) chạy theo giờ thật.
+name: silent-brownout-quick
+profile: demo
+seed: 42
+traffic:
+  rps: 8
+  mix: { chat.reply: 0.5, order.extract: 0.35, support.triage: 0.15 }
+  diurnal: { amplitude: 0.3, period: 10m }
+phases:
+  - at: 0s # warm-up baseline
+    duration: 150s
+  - at: 150s
+    duration: 750s
+    faults:
+      - target: vendorA:large
+        route: order.extract
+        type: truncate
+        params: { probability: 0.35, keep_ratio: [0.2, 0.5] }
+      - target: vendorA:large
+        type: ttft_shift
+        params: { add_ms: 180, jitter_ms: 60 }
+  - at: 900s
+    duration: 300s # recovery + failback (cần VERIFY_AFTER_S=30, FAILBACK_STABLE_S=30 trong .env)
+expectations:
+  - monitor: M3_quality_fast_burn
+    state: Alert
+    within: 150s
+  - incident: { route: order.extract, opened_by: sentinel }
+    within: 120s
+  - incident: { route: order.extract, status: resolved }
+    within: 30m
+ground_truth: { side: provider, cause_class: output_truncation }
